@@ -5,6 +5,7 @@ import 'screens/login_screen.dart';
 import 'services/auth_service.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const KampusLinkApp());
 }
 
@@ -34,6 +35,24 @@ class AuthGateScreen extends StatefulWidget {
 
 class _AuthGateScreenState extends State<AuthGateScreen> {
   AuthUser? _currentUser = AuthService.currentUser;
+  bool _isCheckingSession = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreUserSession();
+  }
+
+  Future<void> _restoreUserSession() async {
+    final restoredUser = await AuthService.restoreSession();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _currentUser = restoredUser ?? AuthService.currentUser;
+      _isCheckingSession = false;
+    });
+  }
 
   void _handleLoginSuccess(AuthUser user) {
     setState(() {
@@ -41,8 +60,11 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
     });
   }
 
-  void _handleLogout() {
-    AuthService.logout();
+  Future<void> _handleLogout() async {
+    await AuthService.logout();
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _currentUser = null;
     });
@@ -50,6 +72,14 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isCheckingSession) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
     final user = _currentUser;
     if (user == null) {
       return LoginScreen(
@@ -57,8 +87,9 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
       );
     }
 
-    final isClubRep = user.role == 'CLUB_REP';
+    final isClubRep = user.role.toUpperCase() == 'CLUB_REP';
     final roleLabel = isClubRep ? 'Kulüp Temsilcisi' : 'Öğrenci';
+    final universityLabel = user.universityName;
 
     return Scaffold(
       appBar: AppBar(
@@ -78,7 +109,9 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isClubRep ? Icons.groups_outlined : Icons.event_available_outlined,
+                isClubRep
+                    ? Icons.groups_outlined
+                    : Icons.event_available_outlined,
                 size: 56,
               ),
               const SizedBox(height: 16),
@@ -92,6 +125,14 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
                 'Rol: ${user.role}',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
+              if (universityLabel != null && universityLabel.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  universityLabel,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
                 isClubRep

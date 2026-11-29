@@ -6,6 +6,9 @@ class ApiConfig {
   static const String registerEndpoint = '/auth/register/';
   static const String tokenRefreshEndpoint = '/auth/token/refresh/';
   static const String profileEndpoint = '/auth/profile/';
+  static const String passwordResetEndpoint = '/auth/password-reset/';
+  static const String resendVerificationEndpoint =
+      '/auth/resend-verification/';
 
   // Other Endpoints
   static const String eventsEndpoint = '/events/';

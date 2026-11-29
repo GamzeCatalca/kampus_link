@@ -783,7 +783,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Kullanım Koşulları (Zorunlu)
           _buildConsentCheckboxRow(
             value: _acceptedTerms,
             onChanged: _isLoading
@@ -822,8 +821,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 6),
-
-          // 2. KVKK Aydınlatma Metni (Zorunlu - Açık Rızadan Ayrı)
           _buildConsentCheckboxRow(
             value: _readKvkkNotice,
             onChanged: _isLoading
@@ -862,8 +859,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 6),
-
-          // 3. İsteğe Bağlı Pazarlama / Duyuru Açık Rızası
           _buildConsentCheckboxRow(
             value: _marketingConsent,
             onChanged: _isLoading
@@ -880,7 +875,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
-
           if (_consentError != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -948,7 +942,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Hesap Türü
           Text(
             'Hesap Türü',
             style: textTheme.labelLarge?.copyWith(
@@ -1005,8 +998,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 18),
-
-          // Ad ve Soyad
           Row(
             children: [
               Expanded(
@@ -1037,8 +1028,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ],
           ),
           const SizedBox(height: 16),
-
-          // Üniversite E-postası
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
@@ -1053,8 +1042,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // Şifre
           TextFormField(
             controller: _passwordController,
             obscureText: _obscurePassword,
@@ -1083,12 +1070,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
-
-          // Dinamik Şifre Kontrol Listesi
           _buildPasswordChecklist(textTheme),
           const SizedBox(height: 16),
-
-          // Şifre Tekrar
           TextFormField(
             controller: _confirmPasswordController,
             obscureText: _obscurePassword,
@@ -1119,15 +1102,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
             ),
-
           if (!_isClubRep) ...[
             const SizedBox(height: 18),
             _buildLegalConsentsSection(textTheme),
           ],
-
           const SizedBox(height: 22),
-
-          // 1. Aşama Aksiyon Butonu
           SizedBox(
             height: 52,
             child: FilledButton(
@@ -1174,7 +1153,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Kulübün Tam Adı
           TextFormField(
             controller: _clubNameController,
             textInputAction: TextInputAction.next,
@@ -1188,8 +1166,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 16),
-
-          // Kulüp Kategorisi
           DropdownButtonFormField<String>(
             initialValue: _selectedClubCategory,
             dropdownColor: _cardColor,
@@ -1217,8 +1193,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   },
           ),
           const SizedBox(height: 16),
-
-          // Temsilcilik Görevi (Seçenekli + Özel Giriş)
           DropdownButtonFormField<String>(
             initialValue: _selectedRepresentativeRole,
             dropdownColor: _cardColor,
@@ -1263,8 +1237,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ],
           const SizedBox(height: 16),
-
-          // Doğrulama Bilgisi
           TextFormField(
             controller: _verificationInfoController,
             maxLines: 2,
@@ -1280,8 +1252,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 14),
-
-          // Gerekli Durumlarda Belge Bağlantısı / Referans Kodu
           TextFormField(
             controller: _documentReferenceController,
             textInputAction: TextInputAction.done,
@@ -1295,7 +1265,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 12),
-
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
@@ -1324,12 +1293,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           const SizedBox(height: 18),
-
-          // Hukuki Onaylar (2. Aşama sonunda)
           _buildLegalConsentsSection(textTheme),
           const SizedBox(height: 22),
-
-          // 2. Aşama Butonları: Geri ve Kaydı Tamamla
           Row(
             children: [
               Expanded(
@@ -1451,20 +1416,44 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                behavior: SnackBarBehavior.floating,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+          onPressed: () async {
+            if (emailText.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  content: const Text('Doğrulama bağlantısı yeniden gönderildi.'),
                 ),
-                content: Text(
-                  emailText.isNotEmpty
-                      ? 'Doğrulama bağlantısı $emailText adresine yeniden gönderildi.'
-                      : 'Doğrulama bağlantısı yeniden gönderildi.',
+              );
+              return;
+            }
+            try {
+              await AuthService.resendVerificationEmail(emailText);
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  content: Text(
+                    'Doğrulama bağlantısı $emailText adresine yeniden gönderildi.',
+                  ),
                 ),
-              ),
-            );
+              );
+            } catch (error) {
+              if (!mounted) return;
+              final message =
+                  error.toString().replaceFirst('Exception: ', '').trim();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  content: Text(message),
+                ),
+              );
+            }
           },
           style: TextButton.styleFrom(
             foregroundColor: _primaryColor,
@@ -1566,15 +1555,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                   const SizedBox(height: 16),
                                 ],
-
-                                // Aktif Aşama İçeriği
                                 isSecondStep
                                     ? _buildStepTwoForm(textTheme)
                                     : _buildStepOneForm(textTheme),
-
                                 const SizedBox(height: 14),
-
-                                // Girişe Dön
                                 Wrap(
                                   alignment: WrapAlignment.center,
                                   crossAxisAlignment: WrapCrossAlignment.center,

@@ -149,6 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = await AuthService.login(
         email: _emailController.text,
         password: _passwordController.text,
+        rememberMe: _rememberMe,
       );
 
       if (!mounted) {
@@ -172,8 +173,9 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       final message = error.toString().replaceFirst('Exception: ', '').trim();
-      final resolvedMessage =
-          message.isNotEmpty ? message : 'Şifre yanlış veya hesap doğrulanmamış.';
+      final resolvedMessage = message.isNotEmpty
+          ? message
+          : 'Şifre yanlış veya hesap doğrulanmamış.';
 
       setState(() {
         _applyBackendErrorToField(resolvedMessage);
@@ -187,22 +189,40 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _resendVerificationReminder() {
+  Future<void> _resendVerificationReminder() async {
     final targetEmail = _emailController.text.trim();
-    final destination =
-        targetEmail.isNotEmpty ? targetEmail : 'üniversite e-posta adresine';
+    if (targetEmail.isEmpty) {
+      setState(() {
+        _emailFieldError =
+            'Doğrulama bağlantısı için önce e-posta adresini gir.';
+      });
+      return;
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+    try {
+      await AuthService.resendVerificationEmail(targetEmail);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          content: Text(
+            'Doğrulama bağlantısı $targetEmail adresine gönderildi.',
+          ),
         ),
-        content: Text(
-          'Doğrulama bağlantısı $destination gönderildi. Gelen kutunu ve spam klasörünü kontrol et.',
+      );
+    } catch (error) {
+      if (!mounted) return;
+      final message = error.toString().replaceFirst('Exception: ', '').trim();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(message),
         ),
-      ),
-    );
+      );
+    }
   }
 
   void _openForgotPasswordDialog() {
@@ -260,26 +280,37 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             FilledButton(
               style: _buildPrimaryButtonStyle(),
-              onPressed: () {
+              onPressed: () async {
                 if (!(resetFormKey.currentState?.validate() ?? false)) {
                   return;
                 }
                 final targetEmail = resetEmailController.text.trim();
                 Navigator.of(dialogContext).pop();
-                if (!mounted) {
-                  return;
+                try {
+                  await AuthService.requestPasswordReset(targetEmail);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      content: Text(
+                        '$targetEmail adresine sıfırlama bilgisi iletildi.',
+                      ),
+                    ),
+                  );
+                } catch (error) {
+                  if (!mounted) return;
+                  final message =
+                      error.toString().replaceFirst('Exception: ', '').trim();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(message),
+                    ),
+                  );
                 }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    content: Text(
-                      '$targetEmail adresine sıfırlama bilgisi iletildi.',
-                    ),
-                  ),
-                );
               },
               child: const Text('Gönder'),
             ),
@@ -508,7 +539,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Marka İkonu ve Başlık Alanı
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
@@ -563,8 +593,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 22),
-
-                    // Form Kartı
                     Container(
                       decoration: BoxDecoration(
                         color: _cardColor,
@@ -600,8 +628,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
                               const SizedBox(height: 20),
-
-                              // Üniversite E-postası
                               TextFormField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
@@ -621,8 +647,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   textTheme,
                                 ),
                               const SizedBox(height: 16),
-
-                              // Şifre
                               TextFormField(
                                 controller: _passwordController,
                                 obscureText: _obscurePassword,
@@ -658,8 +682,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   _passwordFieldError!,
                                   textTheme,
                                 ),
-
-                              // Beni Hatırla & Şifremi Unuttum
                               const SizedBox(height: 6),
                               Row(
                                 children: [
@@ -733,13 +755,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 ],
                               ),
-
                               if (_showVerificationBanner)
                                 _buildVerificationReminderCard(textTheme),
-
                               const SizedBox(height: 18),
-
-                              // Giriş Yap Butonu
                               SizedBox(
                                 height: 52,
                                 child: FilledButton(
@@ -782,8 +800,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-
-                    // Hesabın Yok Mu? Kayıt Ol
                     Wrap(
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,

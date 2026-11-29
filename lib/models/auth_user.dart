@@ -1,4 +1,3 @@
-
 class AuthUser {
   final int? id;
   final String email;
@@ -19,6 +18,11 @@ class AuthUser {
     this.universityId,
     this.universityName,
   });
+
+  bool get isClubRepresentative =>
+      role.toUpperCase() == 'CLUB_REP' || role.toUpperCase() == 'CLUB';
+
+  bool get isStudent => role.toUpperCase() == 'STUDENT';
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     final dynamic rawUniversity = json['university'];

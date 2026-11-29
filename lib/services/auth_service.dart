@@ -1,8 +1,17 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../config/api_config.dart';
 import '../models/auth_user.dart';
 import 'api_service.dart';
 
 class AuthService {
+  static const String _accessTokenKey = 'kampuslink_access_token';
+  static const String _refreshTokenKey = 'kampuslink_refresh_token';
+  static const String _userJsonKey = 'kampuslink_user_json';
+  static const String _rememberMeKey = 'kampuslink_remember_me';
+
   static String? _accessToken;
   static String? _refreshToken;
   static AuthUser? _currentUser;
@@ -13,10 +22,82 @@ class AuthService {
   static bool get isLoggedIn =>
       _accessToken != null && _accessToken!.isNotEmpty;
 
+  static Future<void> _persistSession({
+    required bool rememberMe,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_rememberMeKey, rememberMe);
+
+    if (rememberMe &&
+        _accessToken != null &&
+        _accessToken!.isNotEmpty &&
+        _currentUser != null) {
+      await prefs.setString(_accessTokenKey, _accessToken!);
+      if (_refreshToken != null && _refreshToken!.isNotEmpty) {
+        await prefs.setString(_refreshTokenKey, _refreshToken!);
+      } else {
+        await prefs.remove(_refreshTokenKey);
+      }
+      await prefs.setString(_userJsonKey, jsonEncode(_currentUser!.toJson()));
+    } else {
+      await _clearStorageOnly(prefs);
+    }
+  }
+
+  static Future<void> _clearStorageOnly(SharedPreferences prefs) async {
+    await prefs.remove(_accessTokenKey);
+    await prefs.remove(_refreshTokenKey);
+    await prefs.remove(_userJsonKey);
+  }
+
+  /// Uygulama açılışında kayıtlı oturumu ve profil bilgilerini geri yükler.
+  static Future<AuthUser?> restoreSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rememberMe = prefs.getBool(_rememberMeKey) ?? false;
+    if (!rememberMe) {
+      return null;
+    }
+
+    final savedAccess = prefs.getString(_accessTokenKey);
+    final savedRefresh = prefs.getString(_refreshTokenKey);
+    final savedUserJson = prefs.getString(_userJsonKey);
+
+    if (savedAccess == null || savedAccess.isEmpty) {
+      return null;
+    }
+
+    _accessToken = savedAccess;
+    _refreshToken = savedRefresh;
+
+    if (savedUserJson != null && savedUserJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(savedUserJson) as Map<String, dynamic>;
+        _currentUser = AuthUser.fromJson(decoded);
+      } catch (_) {}
+    }
+
+    try {
+      final profile = await fetchProfile();
+      await prefs.setString(_userJsonKey, jsonEncode(profile.toJson()));
+      return profile;
+    } catch (_) {
+      final refreshed = await refreshAccessToken();
+      if (refreshed) {
+        try {
+          final profile = await fetchProfile();
+          await prefs.setString(_userJsonKey, jsonEncode(profile.toJson()));
+          return profile;
+        } catch (_) {}
+      }
+      return _currentUser;
+    }
+  }
+
   /// Kullanıcı girişi yapar ve token/kullanıcı bilgilerini saklar.
   static Future<AuthUser> login({
     required String email,
     required String password,
+    bool rememberMe = true,
   }) async {
     final response = await ApiService.post(
       ApiConfig.loginEndpoint,
@@ -31,7 +112,7 @@ class AuthService {
         _currentUser = AuthUser.fromJson(
           response['user'] as Map<String, dynamic>,
         );
-      } else if (_accessToken != null) {
+      } else if (_accessToken != null && _accessToken!.isNotEmpty) {
         await fetchProfile();
       }
     }
@@ -40,12 +121,11 @@ class AuthService {
       throw Exception('Kullanıcı bilgileri alınamadı.');
     }
 
+    await _persistSession(rememberMe: rememberMe);
     return _currentUser!;
   }
 
   /// Yeni kullanıcı kaydı oluşturur.
-  /// Yeni kullanıcı kaydı oluşturur.
-/// Yeni kullanıcı kaydı oluşturur.
   static Future<void> register({
     required String email,
     required String password,
@@ -112,7 +192,10 @@ class AuthService {
     );
 
     if (response is Map<String, dynamic>) {
-      _currentUser = AuthUser.fromJson(response);
+      final rawUser = response['user'] is Map<String, dynamic>
+          ? response['user'] as Map<String, dynamic>
+          : response;
+      _currentUser = AuthUser.fromJson(rawUser);
       return _currentUser!;
     }
 
@@ -133,19 +216,51 @@ class AuthService {
 
       if (response is Map<String, dynamic> && response['access'] != null) {
         _accessToken = response['access'].toString();
+        if (response['refresh'] != null &&
+            response['refresh'].toString().isNotEmpty) {
+          _refreshToken = response['refresh'].toString();
+        }
+
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getBool(_rememberMeKey) ?? false) {
+          await prefs.setString(_accessTokenKey, _accessToken!);
+          if (_refreshToken != null && _refreshToken!.isNotEmpty) {
+            await prefs.setString(_refreshTokenKey, _refreshToken!);
+          }
+        }
         return true;
       }
       return false;
     } catch (_) {
-      logout();
+      await logout();
       return false;
     }
   }
 
+  /// Şifre sıfırlama e-postası talep eder.
+  static Future<void> requestPasswordReset(String email) async {
+    await ApiService.post(
+      ApiConfig.passwordResetEndpoint,
+      body: {'email': email.trim()},
+    );
+  }
+
+  /// Doğrulama e-postasını yeniden gönderir.
+  static Future<void> resendVerificationEmail(String email) async {
+    await ApiService.post(
+      ApiConfig.resendVerificationEndpoint,
+      body: {'email': email.trim()},
+    );
+  }
+
   /// Oturumu kapatır ve saklanan verileri temizler.
-  static void logout() {
+  static Future<void> logout() async {
     _accessToken = null;
     _refreshToken = null;
     _currentUser = null;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_rememberMeKey);
+    await _clearStorageOnly(prefs);
   }
 }
