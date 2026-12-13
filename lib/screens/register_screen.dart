@@ -281,8 +281,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         clubCategory: _isClubRep ? _selectedClubCategory : null,
         representativeRole: _isClubRep ? resolvedRepresentativeRole : null,
         verificationNote: _isClubRep ? _verificationInfoController.text : null,
-        verificationDocumentRef:
-            _isClubRep ? _documentReferenceController.text : null,
+        verificationDocumentRef: _isClubRep
+            ? _documentReferenceController.text
+            : null,
         acceptedTerms: _acceptedTerms,
         readKvkkNotice: _readKvkkNotice,
         marketingConsent: _marketingConsent,
@@ -313,10 +314,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  void _openLegalTextDialog({
-    required String title,
-    required String content,
-  }) {
+  void _openLegalTextDialog({required String title, required String content}) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) {
@@ -375,15 +373,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return Colors.white.withValues(alpha: 0.08);
       }),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       textStyle: const WidgetStatePropertyAll(
-        TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+        TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -591,8 +584,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       color: stepOneActive
                           ? _textColor
                           : _textColor.withValues(alpha: 0.72),
-                      fontWeight:
-                          stepOneActive ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: stepOneActive
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -637,8 +631,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       color: stepTwoActive
                           ? _textColor
                           : _textColor.withValues(alpha: 0.68),
-                      fontWeight:
-                          stepTwoActive ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: stepTwoActive
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -991,9 +986,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 BorderSide(color: _borderColor),
               ),
               shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
@@ -1007,9 +1000,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   enabled: !_isLoading,
                   style: const TextStyle(color: _textColor),
                   validator: (v) => _validateRequired(v, 'Ad'),
-                  decoration: _buildInputDecoration(
-                    labelText: 'Ad',
-                  ),
+                  decoration: _buildInputDecoration(labelText: 'Ad'),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1020,9 +1011,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   enabled: !_isLoading,
                   style: const TextStyle(color: _textColor),
                   validator: (v) => _validateRequired(v, 'Soyad'),
-                  decoration: _buildInputDecoration(
-                    labelText: 'Soyad',
-                  ),
+                  decoration: _buildInputDecoration(labelText: 'Soyad'),
                 ),
               ),
             ],
@@ -1167,7 +1156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
-            initialValue: _selectedClubCategory,
+            value: _selectedClubCategory,
             dropdownColor: _cardColor,
             style: const TextStyle(color: _textColor),
             decoration: _buildInputDecoration(
@@ -1194,7 +1183,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
-            initialValue: _selectedRepresentativeRole,
+            value: _selectedRepresentativeRole,
             dropdownColor: _cardColor,
             style: const TextStyle(color: _textColor),
             decoration: _buildInputDecoration(
@@ -1203,10 +1192,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             items: _representativeRoles
                 .map(
-                  (role) => DropdownMenuItem<String>(
-                    value: role,
-                    child: Text(role),
-                  ),
+                  (role) =>
+                      DropdownMenuItem<String>(value: role, child: Text(role)),
                 )
                 .toList(),
             onChanged: _isLoading
@@ -1259,7 +1246,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: const TextStyle(color: _textColor),
             onFieldSubmitted: (_) => _submitRegistration(),
             decoration: _buildInputDecoration(
-              labelText: 'Görev Belgesi Bağlantısı / Referans No (İsteğe Bağlı)',
+              labelText:
+                  'Görev Belgesi Bağlantısı / Referans No (İsteğe Bağlı)',
               hintText: 'Drive belge linki veya SKS onay numarası',
               prefixIcon: Icons.attach_file_rounded,
             ),
@@ -1331,7 +1319,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.4,
-                                  color: Theme.of(context).colorScheme.onPrimary,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimary,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1424,7 +1414,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  content: const Text('Doğrulama bağlantısı yeniden gönderildi.'),
+                  content: const Text(
+                    'Doğrulama bağlantısı yeniden gönderildi.',
+                  ),
                 ),
               );
               return;
@@ -1445,8 +1437,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               );
             } catch (error) {
               if (!mounted) return;
-              final message =
-                  error.toString().replaceFirst('Exception: ', '').trim();
+              final message = error
+                  .toString()
+                  .replaceFirst('Exception: ', '')
+                  .trim();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   behavior: SnackBarBehavior.floating,
@@ -1543,11 +1537,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         Expanded(
                                           child: Text(
                                             _errorMessage!,
-                                            style: textTheme.bodySmall?.copyWith(
-                                              color:
-                                                  colorScheme.onErrorContainer,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                            style: textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: colorScheme
+                                                      .onErrorContainer,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
                                         ),
                                       ],
@@ -1566,7 +1561,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     Text(
                                       'Zaten hesabın var mı?',
                                       style: textTheme.bodyMedium?.copyWith(
-                                        color: _textColor.withValues(alpha: 0.78),
+                                        color: _textColor.withValues(
+                                          alpha: 0.78,
+                                        ),
                                       ),
                                     ),
                                     TextButton(

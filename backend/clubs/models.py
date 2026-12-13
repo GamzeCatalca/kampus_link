@@ -1,3 +1,4 @@
+
 from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
@@ -18,22 +19,21 @@ class Club(models.Model):
         related_name="clubs",
     )
 
-    name = models.CharField(
-        max_length=150,
-    )
+    name = models.CharField(max_length=150)
 
     slug = models.SlugField(
         max_length=170,
         blank=True,
     )
 
-    description = models.TextField(
+    category = models.CharField(
+        max_length=100,
         blank=True,
     )
 
-    logo_url = models.URLField(
-        blank=True,
-    )
+    description = models.TextField(blank=True)
+
+    logo_url = models.URLField(blank=True)
 
     representative = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -43,19 +43,27 @@ class Club(models.Model):
         related_name="represented_clubs",
     )
 
+    representative_role = models.CharField(
+        max_length=100,
+        blank=True,
+    )
+
+    verification_note = models.TextField(blank=True)
+
+    verification_document_ref = models.CharField(
+        max_length=500,
+        blank=True,
+    )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
         default=Status.PENDING,
     )
 
-    created_at = models.DateTimeField(
-        auto_now_add=True,
-    )
+    created_at = models.DateTimeField(auto_now_add=True)
 
-    updated_at = models.DateTimeField(
-        auto_now=True,
-    )
+    updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
         if not self.slug:

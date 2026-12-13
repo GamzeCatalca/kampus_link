@@ -1,9 +1,18 @@
 
 from rest_framework import generics
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated, BasePermission
 
 from .models import Club
 from .serializers import ClubSerializer, ClubCreateSerializer
+
+
+class IsClubRepresentative(BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == "CLUB_REP"
+        )
 
 
 class ClubListView(generics.ListAPIView):
@@ -31,7 +40,9 @@ class ClubDetailView(generics.RetrieveAPIView):
 
 class ClubCreateView(generics.CreateAPIView):
     serializer_class = ClubCreateSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsClubRepresentative]
+
+
 class MyClubApplicationsView(generics.ListAPIView):
     serializer_class = ClubSerializer
     permission_classes = [IsAuthenticated]

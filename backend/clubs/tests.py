@@ -19,6 +19,13 @@ class ClubAPITests(APITestCase):
         self.student = User.objects.create_user(
             username="club_test_student",
             password="StrongPass123!",
+            role=User.Role.STUDENT,
+        )
+
+        self.club_rep = User.objects.create_user(
+            username="club_test_rep",
+            password="StrongPass123!",
+            role=User.Role.CLUB_REP,
         )
 
         self.other_student = User.objects.create_user(
@@ -26,9 +33,9 @@ class ClubAPITests(APITestCase):
             password="StrongPass123!",
         )
 
+    def test_student_cannot_apply_for_club(self):
         self.client.force_authenticate(user=self.student)
 
-    def test_student_can_apply_for_club(self):
         response = self.client.post(
             "/api/clubs/create/",
             {
@@ -39,12 +46,37 @@ class ClubAPITests(APITestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.assertFalse(
+            Club.objects.filter(name="Test Software Club").exists()
+        )
+
+    def test_club_rep_can_apply_for_club(self):
+        self.client.force_authenticate(user=self.club_rep)
+
+        response = self.client.post(
+            "/api/clubs/create/",
+            {
+                "university": self.university.id,
+                "name": "Test Software Club",
+                "description": "A test club.",
+            },
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_201_CREATED,
+        )
 
         club = Club.objects.get(name="Test Software Club")
 
         self.assertEqual(club.status, Club.Status.PENDING)
-        self.assertEqual(club.representative, self.student)
+        self.assertEqual(club.representative, self.club_rep)
 
     def test_pending_club_is_not_publicly_listed(self):
         pending_club = Club.objects.create(
@@ -74,6 +106,8 @@ class ClubAPITests(APITestCase):
             name="Other Test Club",
             representative=self.other_student,
         )
+
+        self.client.force_authenticate(user=self.student)
 
         response = self.client.get("/api/clubs/my/")
 

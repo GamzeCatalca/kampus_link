@@ -13,15 +13,16 @@ class ClubSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Club
-
         fields = (
             "id",
             "university",
             "university_name",
             "name",
             "slug",
+            "category",
             "description",
             "logo_url",
+            "representative_role",
             "status",
         )
 
@@ -30,15 +31,17 @@ class ClubCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Club
-
         fields = (
             "id",
             "university",
             "name",
+            "category",
             "description",
             "logo_url",
+            "representative_role",
+            "verification_note",
+            "verification_document_ref",
         )
-
         read_only_fields = ("id",)
 
         validators = []
@@ -50,6 +53,7 @@ class ClubCreateSerializer(serializers.ModelSerializer):
             )
 
         return university
+
     def validate(self, attrs):
         university = attrs.get("university")
         name = attrs.get("name")
@@ -69,6 +73,7 @@ class ClubCreateSerializer(serializers.ModelSerializer):
                 })
 
         return attrs
+
     def create(self, validated_data):
         user = self.context["request"].user
 
