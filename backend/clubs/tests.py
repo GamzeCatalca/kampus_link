@@ -27,6 +27,11 @@ class ClubAPITests(APITestCase):
             password="StrongPass123!",
             role=User.Role.CLUB_REP,
         )
+        self.admin = User.objects.create_user(
+            username="club_test_admin",
+            password="StrongPass123!",
+            role=User.Role.ADMIN,
+        )
 
         self.other_student = User.objects.create_user(
             username="other_club_student",
@@ -117,3 +122,95 @@ class ClubAPITests(APITestCase):
 
         self.assertIn(own_club.id, returned_ids)
         self.assertNotIn(other_club.id, returned_ids)
+    def test_admin_can_list_pending_clubs(self):
+        pending_club = Club.objects.create(
+            university=self.university,
+            name="Pending Admin Test Club",
+            representative=self.club_rep,
+            status=Club.Status.PENDING,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get("/api/clubs/pending/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        returned_ids = [item["id"] for item in response.data]
+        self.assertIn(pending_club.id, returned_ids)
+
+    def test_student_cannot_list_pending_clubs(self):
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.get("/api/clubs/pending/")
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_admin_can_approve_pending_club(self):
+        club = Club.objects.create(
+            university=self.university,
+            name="Club To Approve",
+            representative=self.club_rep,
+            status=Club.Status.PENDING,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            f"/api/clubs/{club.id}/review/",
+            {"status": "APPROVED"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        club.refresh_from_db()
+        self.assertEqual(club.status, Club.Status.APPROVED)
+
+    def test_admin_can_reject_pending_club(self):
+        club = Club.objects.create(
+            university=self.university,
+            name="Club To Reject",
+            representative=self.club_rep,
+            status=Club.Status.PENDING,
+        )
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.patch(
+            f"/api/clubs/{club.id}/review/",
+            {"status": "REJECTED"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        club.refresh_from_db()
+        self.assertEqual(club.status, Club.Status.REJECTED)
+
+    def test_student_cannot_review_club(self):
+        club = Club.objects.create(
+            university=self.university,
+            name="Protected Pending Club",
+            representative=self.club_rep,
+            status=Club.Status.PENDING,
+        )
+
+        self.client.force_authenticate(user=self.student)
+
+        response = self.client.patch(
+            f"/api/clubs/{club.id}/review/",
+            {"status": "APPROVED"},
+            format="json",
+        )
+
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        club.refresh_from_db()
+        self.assertEqual(club.status, Club.Status.PENDING)

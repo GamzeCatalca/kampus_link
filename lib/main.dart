@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'models/auth_user.dart';
 import 'screens/login_screen.dart';
+import 'screens/student_home_screen.dart';
 import 'services/auth_service.dart';
+import 'screens/club_home_screen.dart';
+import 'screens/admin_home_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +18,7 @@ class KampusLinkApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'KampüsLink',
+      title: 'KampusLink',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -45,11 +48,11 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
 
   Future<void> _restoreUserSession() async {
     final restoredUser = await AuthService.restoreSession();
-    if (!mounted) {
-      return;
-    }
+
+    if (!mounted) return;
+
     setState(() {
-      _currentUser = restoredUser ?? AuthService.currentUser;
+      _currentUser = restoredUser;
       _isCheckingSession = false;
     });
   }
@@ -62,9 +65,9 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
 
   Future<void> _handleLogout() async {
     await AuthService.logout();
-    if (!mounted) {
-      return;
-    }
+
+    if (!mounted) return;
+
     setState(() {
       _currentUser = null;
     });
@@ -73,77 +76,40 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isCheckingSession) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     final user = _currentUser;
+
     if (user == null) {
-      return LoginScreen(
-        onLoginSuccess: _handleLoginSuccess,
+      return LoginScreen(onLoginSuccess: _handleLoginSuccess);
+    }
+
+    if (user.isStudent) {
+      return StudentHomeScreen(
+        authToken: AuthService.accessToken,
+        userDisplayName: user.displayName,
+        universityName: user.universityName,
+        currentUser: user,
+        onLogout: _handleLogout,
+      );
+    }
+    if (user.isClubRepresentative) {
+      return ClubHomeScreen(
+        authToken: AuthService.accessToken,
+        userDisplayName: user.displayName,
+        universityName: user.universityName,
+        onLogout: _handleLogout,
+      );
+    }
+    if (user.isAdmin) {
+      return AdminHomeScreen(
+        authToken: AuthService.accessToken,
+        userDisplayName: user.displayName,
+        onLogout: _handleLogout,
       );
     }
 
-    final isClubRep = user.role.toUpperCase() == 'CLUB_REP';
-    final roleLabel = isClubRep ? 'Kulüp Temsilcisi' : 'Öğrenci';
-    final universityLabel = user.universityName;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('KampüsLink - $roleLabel'),
-        actions: [
-          IconButton(
-            onPressed: _handleLogout,
-            tooltip: 'Çıkış Yap',
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                isClubRep
-                    ? Icons.groups_outlined
-                    : Icons.event_available_outlined,
-                size: 56,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Hoş geldin, ${user.displayName}',
-                style: Theme.of(context).textTheme.titleLarge,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Rol: ${user.role}',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              if (universityLabel != null && universityLabel.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  universityLabel,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-              ],
-              const SizedBox(height: 16),
-              Text(
-                isClubRep
-                    ? 'Kulüp temsilcisi ekranı modülüyle entegre edilecek.'
-                    : 'Öğrenci ana ekranı modülüyle entegre edilecek.',
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return const Scaffold(body: Center(child: Text('Unsupported user role')));
   }
 }

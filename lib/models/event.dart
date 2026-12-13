@@ -1,8 +1,8 @@
-
 class Event {
   final int id;
   final String title;
   final String description;
+  final String category;
   final String location;
   final DateTime startDateTime;
   final DateTime endDateTime;
@@ -21,6 +21,7 @@ class Event {
     required this.id,
     required this.title,
     required this.description,
+    required this.category,
     required this.location,
     required this.startDateTime,
     required this.endDateTime,
@@ -38,24 +39,29 @@ class Event {
 
   factory Event.fromJson(Map<String, dynamic> json) {
     return Event(
-      id: json['id'] as int,
-      title: json['title'] ?? '',
-      description: json['description'] ?? '',
-      location: json['location'] ?? '',
-      startDateTime: DateTime.parse(json['start_datetime']),
-      endDateTime: DateTime.parse(json['end_datetime']),
+      id: (json['id'] as num).toInt(),
+      title: (json['title'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      category: (json['category'] ?? 'OTHER').toString(),
+      location: (json['location'] ?? '').toString(),
+      startDateTime: DateTime.parse(json['start_datetime'].toString()),
+      endDateTime: DateTime.parse(json['end_datetime'].toString()),
       registrationDeadline: json['registration_deadline'] != null
-          ? DateTime.parse(json['registration_deadline'])
+          ? DateTime.parse(json['registration_deadline'].toString())
           : null,
-      capacity: json['capacity'],
-      registeredCount: json['registered_count'] ?? 0,
-      remainingCapacity: json['remaining_capacity'],
-      myRegistrationStatus: json['my_registration_status'],
-      coverImageUrl: json['cover_image_url'] ?? '',
-      status: json['status'] ?? '',
-      clubId: json['club'] as int,
-      clubName: json['club_name'] ?? '',
-      universityName: json['university_name'] ?? '',
+      capacity: json['capacity'] == null
+          ? null
+          : (json['capacity'] as num).toInt(),
+      registeredCount: (json['registered_count'] as num?)?.toInt() ?? 0,
+      remainingCapacity: json['remaining_capacity'] == null
+          ? null
+          : (json['remaining_capacity'] as num).toInt(),
+      myRegistrationStatus: json['my_registration_status']?.toString(),
+      coverImageUrl: (json['cover_image_url'] ?? '').toString(),
+      status: (json['status'] ?? '').toString(),
+      clubId: (json['club'] as num).toInt(),
+      clubName: (json['club_name'] ?? '').toString(),
+      universityName: (json['university_name'] ?? '').toString(),
     );
   }
 }

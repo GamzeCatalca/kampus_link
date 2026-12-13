@@ -7,10 +7,7 @@ import 'register_screen.dart';
 class LoginScreen extends StatefulWidget {
   final ValueChanged<AuthUser>? onLoginSuccess;
 
-  const LoginScreen({
-    super.key,
-    this.onLoginSuccess,
-  });
+  const LoginScreen({super.key, this.onLoginSuccess});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -217,18 +214,16 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       final message = error.toString().replaceFirst('Exception: ', '').trim();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text(message),
-        ),
+        SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
       );
     }
   }
 
   void _openForgotPasswordDialog() {
     final textTheme = Theme.of(context).textTheme;
-    final resetEmailController =
-        TextEditingController(text: _emailController.text.trim());
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
     final resetFormKey = GlobalKey<FormState>();
 
     showDialog<void>(
@@ -302,8 +297,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   );
                 } catch (error) {
                   if (!mounted) return;
-                  final message =
-                      error.toString().replaceFirst('Exception: ', '').trim();
+                  final message = error
+                      .toString()
+                      .replaceFirst('Exception: ', '')
+                      .trim();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       behavior: SnackBarBehavior.floating,
@@ -368,15 +365,10 @@ class _LoginScreenState extends State<LoginScreen> {
         return Colors.white.withValues(alpha: 0.08);
       }),
       shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       textStyle: const WidgetStatePropertyAll(
-        TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+        TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -437,11 +429,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline_rounded,
-            size: 15,
-            color: errorColor,
-          ),
+          Icon(Icons.info_outline_rounded, size: 15, color: errorColor),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -683,7 +671,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                   textTheme,
                                 ),
                               const SizedBox(height: 6),
-                              Row(
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                runSpacing: 4,
                                 children: [
                                   InkWell(
                                     borderRadius: BorderRadius.circular(8),
@@ -725,15 +716,16 @@ class _LoginScreenState extends State<LoginScreen> {
                                         Text(
                                           'Beni hatırla',
                                           style: textTheme.bodySmall?.copyWith(
-                                            color: _textColor
-                                                .withValues(alpha: 0.82),
+                                            color: _textColor.withValues(
+                                              alpha: 0.82,
+                                            ),
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const Spacer(),
+
                                   TextButton(
                                     onPressed: _isLoading
                                         ? null

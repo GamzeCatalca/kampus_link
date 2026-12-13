@@ -8,6 +8,7 @@ class EventAdmin(admin.ModelAdmin):
     list_display = (
         "title",
         "club",
+        "category",
         "start_datetime",
         "status",
         "capacity",
@@ -16,6 +17,7 @@ class EventAdmin(admin.ModelAdmin):
 
     list_filter = (
         "status",
+        "category",
         "club",
         "start_datetime",
     )

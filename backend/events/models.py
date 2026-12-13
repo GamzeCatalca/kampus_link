@@ -15,6 +15,16 @@ class Event(models.Model):
         CANCELLED = "CANCELLED", "Cancelled"
         COMPLETED = "COMPLETED", "Completed"
 
+    class Category(models.TextChoices):
+        TECHNOLOGY = "TECHNOLOGY", "Technology"
+        CAREER = "CAREER", "Career"
+        EDUCATION = "EDUCATION", "Education"
+        ENTREPRENEURSHIP = "ENTREPRENEURSHIP", "Entrepreneurship"
+        CULTURE_ART = "CULTURE_ART", "Culture & Art"
+        SPORTS = "SPORTS", "Sports"
+        SOCIAL = "SOCIAL", "Social"
+        OTHER = "OTHER", "Other"
+
     club = models.ForeignKey(
         Club,
         on_delete=models.CASCADE,
@@ -29,6 +39,12 @@ class Event(models.Model):
     )
 
     description = models.TextField()
+
+    category = models.CharField(
+        max_length=30,
+        choices=Category.choices,
+        default=Category.OTHER,
+    )
 
     location = models.CharField(max_length=255)
 

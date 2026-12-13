@@ -23,6 +23,7 @@ class AuthUser {
       role.toUpperCase() == 'CLUB_REP' || role.toUpperCase() == 'CLUB';
 
   bool get isStudent => role.toUpperCase() == 'STUDENT';
+  bool get isAdmin => role.toUpperCase() == 'ADMIN';
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     final dynamic rawUniversity = json['university'];

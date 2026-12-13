@@ -25,6 +25,7 @@ class User(AbstractUser):
     read_kvkk_notice = models.BooleanField(default=False)
 
     marketing_consent = models.BooleanField(default=False)
+    email_verified = models.BooleanField(default=False)
 
     role = models.CharField(
         max_length=20,

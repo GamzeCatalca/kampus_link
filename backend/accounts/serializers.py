@@ -234,6 +234,11 @@ class EmailTokenObtainPairSerializer(serializers.Serializer):
                 "Invalid email address or password."
             )
 
+        if not user.email_verified:
+            raise serializers.ValidationError(
+                "Please verify your email before logging in."
+            )
+
         refresh = RefreshToken.for_user(user)
 
         return {

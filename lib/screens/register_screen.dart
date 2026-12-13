@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../config/api_config.dart';
+import '../services/api_service.dart';
 import '../services/auth_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -68,6 +70,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _registrationCompleted = false;
   String? _registeredEmail;
   String? _errorMessage;
+  List<Map<String, dynamic>> _universities = [];
+  int? _selectedUniversityId;
+  bool _isLoadingUniversities = true;
+  String? _universityLoadError;
 
   bool get _isClubRep => _selectedRole == 'CLUB_REP';
   bool get _isCustomRepresentativeRole =>
@@ -99,6 +105,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.initState();
     _passwordController.addListener(_onPasswordChanged);
     _confirmPasswordController.addListener(_onConfirmPasswordChanged);
+    _loadUniversities();
+  }
+
+  Future<void> _loadUniversities() async {
+    setState(() {
+      _isLoadingUniversities = true;
+      _universityLoadError = null;
+    });
+
+    try {
+      final response = await ApiService.get(ApiConfig.universitiesEndpoint);
+
+      dynamic rawItems;
+
+      if (response is List) {
+        rawItems = response;
+      } else if (response is Map) {
+        rawItems =
+            response['results'] ?? response['value'] ?? response['data'] ?? [];
+      } else {
+        rawItems = [];
+      }
+
+      if (rawItems is! List) {
+        throw Exception('Üniversite listesi geçersiz formatta.');
+      }
+
+      final universities = rawItems
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .where((item) => item['id'] != null && item['name'] != null)
+          .toList();
+
+      if (!mounted) return;
+
+      setState(() {
+        _universities = universities;
+        _isLoadingUniversities = false;
+        _selectedUniversityId = null;
+
+        if (universities.isEmpty) {
+          _universityLoadError =
+              'Henüz kayıt yapılabilecek aktif üniversite bulunamadı.';
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() {
+        _isLoadingUniversities = false;
+        _universityLoadError = 'Üniversiteler yüklenemedi. Tekrar deneyin.';
+      });
+    }
   }
 
   void _onPasswordChanged() {
@@ -240,20 +299,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _errorMessage = null;
     });
 
-    final stepOneValid = _stepOneFormKey.currentState?.validate() ?? false;
-    if (!stepOneValid) {
-      setState(() {
-        _currentStep = 0;
-      });
-      return;
+    // Öğrenci kaydında ilk adım hâlâ ekranda olduğu için doğrula.
+    // Kulüp temsilcisinde ilk adım, ikinci adıma geçerken
+    // zaten doğrulanmış durumda. Tekrar doğrulamaya çalışma.
+    if (!_isClubRep) {
+      final stepOneValid = _stepOneFormKey.currentState?.validate() ?? false;
+
+      if (!stepOneValid) {
+        return;
+      }
     }
 
+    // Kulüp temsilcisi için yalnızca mevcut ikinci adımı doğrula.
     if (_isClubRep) {
       final stepTwoValid = _stepTwoFormKey.currentState?.validate() ?? false;
+
       if (!stepTwoValid) {
-        setState(() {
-          _currentStep = 1;
-        });
         return;
       }
     }
@@ -277,6 +338,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         firstName: _firstNameController.text,
         lastName: _lastNameController.text,
         role: _selectedRole,
+        universityId: _selectedUniversityId!,
         clubName: _isClubRep ? _clubNameController.text : null,
         clubCategory: _isClubRep ? _selectedClubCategory : null,
         representativeRole: _isClubRep ? resolvedRepresentativeRole : null,
@@ -990,6 +1052,68 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 18),
+
+          DropdownButtonFormField<int>(
+            value: _selectedUniversityId,
+            isExpanded: true,
+            decoration: _buildInputDecoration(
+              labelText: 'Üniversite',
+              prefixIcon: Icons.account_balance_outlined,
+            ),
+            hint: Text(
+              _isLoadingUniversities
+                  ? 'Üniversiteler yükleniyor...'
+                  : 'Üniversitenizi seçin',
+            ),
+            items: _universities.map((university) {
+              final id = int.parse(university['id'].toString());
+
+              return DropdownMenuItem<int>(
+                value: id,
+                child: Text(
+                  university['name'].toString(),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            }).toList(),
+            onChanged:
+                _isLoading || _isLoadingUniversities || _universities.isEmpty
+                ? null
+                : (value) {
+                    setState(() {
+                      _selectedUniversityId = value;
+                    });
+                  },
+            validator: (value) {
+              if (value == null) {
+                return 'Lütfen üniversitenizi seçin.';
+              }
+              return null;
+            },
+          ),
+
+          if (_universityLoadError != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _universityLoadError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _isLoadingUniversities ? null : _loadUniversities,
+                  child: const Text('Tekrar Dene'),
+                ),
+              ],
+            ),
+          ],
+
           const SizedBox(height: 18),
           Row(
             children: [

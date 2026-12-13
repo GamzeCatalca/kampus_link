@@ -43,7 +43,6 @@ class ClubCreateSerializer(serializers.ModelSerializer):
             "verification_document_ref",
         )
         read_only_fields = ("id",)
-
         validators = []
 
     def validate_university(self, university):
@@ -51,7 +50,6 @@ class ClubCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 "You can only apply to an active university."
             )
-
         return university
 
     def validate(self, attrs):
@@ -71,7 +69,6 @@ class ClubCreateSerializer(serializers.ModelSerializer):
                         "at this university."
                     )
                 })
-
         return attrs
 
     def create(self, validated_data):
@@ -82,3 +79,16 @@ class ClubCreateSerializer(serializers.ModelSerializer):
             representative=user,
             status=Club.Status.PENDING,
         )
+
+
+class ClubReviewSerializer(serializers.ModelSerializer):
+    status = serializers.ChoiceField(
+        choices=(
+            (Club.Status.APPROVED, "Approved"),
+            (Club.Status.REJECTED, "Rejected"),
+        )
+    )
+
+    class Meta:
+        model = Club
+        fields = ("status",)
