@@ -198,6 +198,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         )
 
         user.set_password(password)
+        user.email_verified = True
         user.save()
 
         if role == User.Role.CLUB_REP:
@@ -234,10 +235,6 @@ class EmailTokenObtainPairSerializer(serializers.Serializer):
                 "Invalid email address or password."
             )
 
-        if not user.email_verified:
-            raise serializers.ValidationError(
-                "Please verify your email before logging in."
-            )
 
         refresh = RefreshToken.for_user(user)
 

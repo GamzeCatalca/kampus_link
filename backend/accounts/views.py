@@ -27,18 +27,10 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        try:
-            email_sent = bool(send_verification_email(user))
-        except Exception:
-            email_sent = False
-
         return Response(
             {
-                "detail": (
-                    "Registration successful. "
-                    "Please verify your email before logging in."
-                ),
-                "email_sent": email_sent,
+                "detail": "Registration successful. You can now log in.",
+                "email_verified": user.email_verified,
             },
             status=status.HTTP_201_CREATED,
         )

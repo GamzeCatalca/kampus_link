@@ -7,6 +7,9 @@ import 'event_detail_screen.dart';
 import '../models/club.dart';
 import '../services/club_service.dart';
 import '../models/auth_user.dart';
+import 'chat_screen.dart';
+import 'package:intl/intl.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 class StudentHomeScreen extends StatefulWidget {
   final String? authToken;
@@ -31,6 +34,9 @@ class StudentHomeScreen extends StatefulWidget {
 }
 
 class _StudentHomeScreenState extends State<StudentHomeScreen> {
+  DateTime _focusedCalendarDay = DateTime.now();
+  DateTime? _selectedCalendarDay = DateTime.now();
+
   static const Color _primaryColor = Color(0xFF545D96);
   static const Color _backgroundColor = Color(0xFFF5F3FC);
   static const Color _cardColor = Color(0xFFFCFAFF);
@@ -901,6 +907,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       case 3:
         return 'Kulüpler';
       case 4:
+        return 'Mesajlar';
+      case 5:
         return 'Profilim';
       case 0:
       default:
@@ -954,11 +962,60 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     }
   }
 
+  List<Event> _registeredEvents() {
+    final activeRegistrations = _registrations.where((registration) {
+      final status = (registration['status'] ?? '').toString().toUpperCase();
+      return status == 'REGISTERED' || status == 'WAITLISTED';
+    });
+
+    final eventIds = activeRegistrations
+        .map((registration) {
+          return int.tryParse(registration['event']?.toString() ?? '');
+        })
+        .whereType<int>()
+        .toSet();
+
+    return _events
+        .whereType<Event>()
+        .where((event) => eventIds.contains(event.id))
+        .toList();
+  }
+
+  List<Event> _eventsForCalendarDay(DateTime day) {
+    final selectedDate = DateTime(day.year, day.month, day.day);
+
+    return _registeredEvents().where((event) {
+      final startDate = DateTime(
+        event.startDateTime.year,
+        event.startDateTime.month,
+        event.startDateTime.day,
+      );
+
+      final endDate = DateTime(
+        event.endDateTime.year,
+        event.endDateTime.month,
+        event.endDateTime.day,
+      );
+
+      return !selectedDate.isBefore(startDate) &&
+          !selectedDate.isAfter(endDate);
+    }).toList();
+  }
+
   Widget _buildMyEventsTab(TextTheme textTheme) {
     final activeRegistrations = _registrations.where((registration) {
       final status = (registration['status'] ?? '').toString().toUpperCase();
-
       return status == 'REGISTERED' || status == 'WAITLISTED';
+    }).toList();
+
+    final selectedDay = _selectedCalendarDay ?? _focusedCalendarDay;
+    final selectedDayEvents = _eventsForCalendarDay(selectedDay);
+
+    final selectedDayRegistrations = activeRegistrations.where((registration) {
+      final eventId = int.tryParse(registration['event']?.toString() ?? '');
+
+      return eventId != null &&
+          selectedDayEvents.any((event) => event.id == eventId);
     }).toList();
 
     if (_isLoading) {
@@ -984,7 +1041,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Etkinlik Kayıtlarım',
+            'Etkinlik Takvimim',
             style: textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
               color: _textColor,
@@ -992,85 +1049,206 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Kayıt olduğun ve bekleme listesinde bulunduğun etkinlikler.',
+            'Kayıt olduğun etkinlikleri takvim üzerinden takip edebilirsin.',
             style: textTheme.bodyMedium?.copyWith(
               color: _textColor.withValues(alpha: 0.7),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
-          if (activeRegistrations.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: _cardColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: _borderColor),
+          // Takvim
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: _cardColor,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _borderColor),
+            ),
+            child: TableCalendar<Event>(
+              locale: 'tr_TR',
+              firstDay: DateTime(2020, 1, 1),
+              lastDay: DateTime(2100, 12, 31),
+              focusedDay: _focusedCalendarDay,
+              selectedDayPredicate: (day) {
+                return isSameDay(_selectedCalendarDay, day);
+              },
+              eventLoader: _eventsForCalendarDay,
+              onDaySelected: (selectedDay, focusedDay) {
+                setState(() {
+                  _selectedCalendarDay = selectedDay;
+                  _focusedCalendarDay = focusedDay;
+                });
+              },
+              onPageChanged: (focusedDay) {
+                _focusedCalendarDay = focusedDay;
+              },
+              headerStyle: const HeaderStyle(
+                titleCentered: true,
+                formatButtonVisible: false,
+                leftChevronIcon: Icon(
+                  Icons.chevron_left_rounded,
+                  color: _primaryColor,
+                ),
+                rightChevronIcon: Icon(
+                  Icons.chevron_right_rounded,
+                  color: _primaryColor,
+                ),
               ),
-              child: const Column(
-                children: [
-                  Icon(
-                    Icons.event_busy_outlined,
-                    size: 42,
-                    color: _primaryColor,
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Henüz bir etkinliğe kayıt olmadın.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ],
+              calendarStyle: CalendarStyle(
+                outsideDaysVisible: false,
+                markersMaxCount: 3,
+                markerDecoration: const BoxDecoration(
+                  color: _primaryColor,
+                  shape: BoxShape.circle,
+                ),
+                selectedDecoration: const BoxDecoration(
+                  color: _primaryColor,
+                  shape: BoxShape.circle,
+                ),
+                todayDecoration: BoxDecoration(
+                  color: _primaryColor.withValues(alpha: 0.25),
+                  shape: BoxShape.circle,
+                ),
+                selectedTextStyle: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+                todayTextStyle: const TextStyle(
+                  color: _textColor,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              daysOfWeekStyle: DaysOfWeekStyle(
+                weekdayStyle: TextStyle(
+                  color: _textColor.withValues(alpha: 0.75),
+                  fontWeight: FontWeight.w600,
+                ),
+                weekendStyle: const TextStyle(
+                  color: _primaryColor,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
+          ),
 
-          ...activeRegistrations.map((registration) {
-            final eventId = int.tryParse(registration['event'].toString());
+          const SizedBox(height: 22),
 
-            final registrationId = int.tryParse(registration['id'].toString());
+          // Seçilen günün etkinlikleri
+          Text(
+            DateFormat('d MMMM yyyy', 'tr_TR').format(selectedDay),
+            style: textTheme.titleMedium?.copyWith(
+              color: _textColor,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
 
-            Event? event;
-
-            for (final item in _events) {
-              if (item is Event && item.id == eventId) {
-                event = item;
-                break;
-              }
-            }
-
-            if (event == null) {
-              return const SizedBox.shrink();
-            }
-
-            final status = registration['status'].toString();
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+          if (selectedDayRegistrations.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: _cardColor,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _borderColor),
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _StudentEventCard(
-                    event: event,
-                    formattedDate: _formatDateTime(event.startDateTime),
-                    onTap: () => _openEventDetail(event!),
-                    registrationStatus: status,
+                  const Icon(
+                    Icons.event_available_outlined,
+                    size: 36,
+                    color: _primaryColor,
                   ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: registrationId == null
-                          ? null
-                          : () => _cancelRegistration(registrationId),
-                      icon: const Icon(Icons.cancel_outlined),
-                      label: const Text('Kaydı İptal Et'),
-                      style: TextButton.styleFrom(foregroundColor: Colors.red),
+                  const SizedBox(height: 10),
+                  Text(
+                    activeRegistrations.isEmpty
+                        ? 'Henüz bir etkinliğe kayıt olmadın.'
+                        : 'Bu tarihte kayıtlı bir etkinliğin bulunmuyor.',
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: _textColor.withValues(alpha: 0.75),
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
-            );
-          }),
+            )
+          else
+            ...selectedDayRegistrations.map((registration) {
+              final eventId = int.tryParse(
+                registration['event']?.toString() ?? '',
+              );
+
+              final registrationId = int.tryParse(
+                registration['id']?.toString() ?? '',
+              );
+
+              Event? event;
+
+              for (final item in _events) {
+                if (item is Event && item.id == eventId) {
+                  event = item;
+                  break;
+                }
+              }
+
+              if (event == null) {
+                return const SizedBox.shrink();
+              }
+
+              final status = registration['status'].toString();
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _StudentEventCard(
+                      event: event,
+                      formattedDate: _formatDateTime(event.startDateTime),
+                      onTap: () => _openEventDetail(event!),
+                      registrationStatus: status,
+                    ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: registrationId == null
+                            ? null
+                            : () => _cancelRegistration(registrationId),
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: const Text('Kaydı İptal Et'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+
+          const SizedBox(height: 12),
+
+          // Takvim açıklaması
+          Row(
+            children: [
+              Container(
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  color: _primaryColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Kayıtlı etkinlik bulunan günler',
+                style: textTheme.bodySmall?.copyWith(
+                  color: _textColor.withValues(alpha: 0.7),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -1396,6 +1574,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       case 3:
         return _buildClubsTab(textTheme);
       case 4:
+        return ChatScreen(
+          authToken: widget.authToken,
+          currentUserId: widget.currentUser?.id,
+        );
+      case 5:
         return _buildProfileTab(textTheme);
       case 0:
       default:
@@ -1612,6 +1795,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             icon: Icon(Icons.groups_outlined),
             selectedIcon: Icon(Icons.groups_rounded, color: _primaryColor),
             label: 'Kulüpler',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.chat_bubble_outline),
+            selectedIcon: Icon(Icons.chat_bubble_rounded, color: _primaryColor),
+            label: 'Mesajlar',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

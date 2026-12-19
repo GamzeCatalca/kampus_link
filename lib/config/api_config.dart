@@ -1,3 +1,4 @@
+
 class ApiConfig {
   static const String baseUrl = 'http://127.0.0.1:8000/api';
 
@@ -15,4 +16,11 @@ class ApiConfig {
   static const String registrationsEndpoint = '/registrations/';
   static const String universitiesEndpoint = '/universities/';
   static const String clubsEndpoint = '/clubs/';
+
+  // Chat Endpoints
+  static const String chatStudentsEndpoint = '/chat/students/';
+  static const String chatConversationsEndpoint = '/chat/conversations/';
+
+  static String chatMessagesEndpoint(int conversationId) =>
+      '/chat/conversations/$conversationId/messages/';
 }

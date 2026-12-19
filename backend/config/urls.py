@@ -23,4 +23,5 @@ urlpatterns = [
     path('api/events/', include('events.urls')),
     path('api/universities/', include('universities.urls')),
     path('api/clubs/', include('clubs.urls')),
+    path('api/chat/', include('chat.urls')),
 ]
